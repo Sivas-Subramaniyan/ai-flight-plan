@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Flight Plan</title>
+<link rel="icon" href="data:,">
+<style>
+/* Designed on a 120 × 67.5 rem stage (1920 × 1080 at 1rem = 16px); the root font size scales it to any 16:9 screen. */
+:root{--bg:#000;--panel:#101112;--line:#2e3032;--text:#fff;--mute:#BBBCBC;--dim:#8a8d90;--green:#86BC25;--tint:#141d07;--red:#DA291C;--blue:#0076A8}
+*{box-sizing:border-box;margin:0}
+html{font-size:min(0.8333vw,1.4815vh);background:var(--bg)}
+body{height:100vh;display:grid;place-items:center;color:var(--text);font-family:Bahnschrift,"Segoe UI",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#stage{width:120rem;height:67.5rem;display:flex;flex-direction:column;padding:2rem 3rem;position:relative}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:.2rem solid var(--blue);outline-offset:.15rem}
+h1{font-size:3rem;font-weight:600;line-height:1.12}
+h2{font-size:1.35rem;font-weight:600;color:var(--mute)}
+.sub{font-size:1.45rem;color:var(--mute)}
+.note{font-size:1rem;color:var(--dim);line-height:1.4}
+.k{color:var(--green);font-size:1rem;letter-spacing:.1em;text-transform:uppercase}
+
+.top{display:flex;align-items:center;gap:2rem;padding-bottom:1rem;border-bottom:.15rem solid var(--green)}
+.mark{font-size:1.7rem;font-weight:700;white-space:nowrap}
+.mark i{color:var(--green);font-style:normal}
+.mark small{display:block;font-size:.8rem;font-weight:400;color:var(--dim);letter-spacing:.1em;text-transform:uppercase}
+.steps{flex:1;display:flex;justify-content:center;gap:.3rem;list-style:none;padding:0;font-size:1.05rem;color:var(--dim)}
+.steps li{padding:.45rem 1.1rem;border-radius:2rem}
+.steps .now{background:var(--green);color:#000;font-weight:600}
+.steps .done{color:var(--text)}
+.tools,.row{display:flex;gap:.8rem;flex-wrap:wrap}
+.chip{min-height:4rem;padding:0 1.5rem;border:.13rem solid var(--line);border-radius:2rem;background:none;font-size:1.15rem}
+.chip.on{border-color:var(--green);background:var(--green);color:#000;font-weight:600}
+main{flex:1;min-height:0;padding-top:1.8rem;display:flex;gap:2.5rem}
+main.col{flex-direction:column;gap:1.4rem}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:2rem;padding-top:1rem}
+.hint{color:var(--dim);font-size:1.05rem;text-align:center;flex:1}
+.btn{min-height:4.2rem;padding:0 2.2rem;border:.13rem solid var(--line);border-radius:.6rem;background:none;font-size:1.3rem;white-space:nowrap}
+.btn.go{background:var(--green);border-color:var(--green);color:#000;font-weight:700}
+.btn:disabled{opacity:.3;cursor:default}
+.card{border:.13rem solid var(--line);border-radius:.8rem;background:var(--panel);padding:1.4rem;text-align:left}
+.card.on{border-color:var(--green);background:var(--tint)}
+
+/* 0 attract */
+.attract{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6rem;text-align:center;cursor:pointer}
+.attract .mark{font-size:2.2rem}
+.attract svg{width:86rem;height:26rem}
+.attract h1{font-size:4rem}
+.attract text{fill:var(--dim);font-size:22px}
+
+/* 1 boarding */
+.inds{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+.inds .card{min-height:7.5rem;font-size:1.5rem;font-weight:600;display:flex;flex-direction:column;justify-content:space-between}
+.inds .soon{color:var(--dim);border-style:dashed;background:none}
+.inds .soon span{font-size:.95rem;font-weight:400}
+
+/* 2 aircraft */
+.controls{flex:1.5;display:flex;flex-direction:column;gap:1rem}
+.controls h2{margin-top:.8rem}
+input[type=range]{width:100%;height:4rem;cursor:pointer;appearance:none;-webkit-appearance:none;background:none}
+input[type=range]::-webkit-slider-runnable-track{height:.8rem;border-radius:1rem;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:3.4rem;height:3.4rem;margin-top:-1.3rem;border-radius:50%;background:var(--green);border:.25rem solid #000}
+input[type=range]::-moz-range-track{height:.8rem;border-radius:1rem;background:var(--line)}
+input[type=range]::-moz-range-thumb{width:3rem;height:3rem;border-radius:50%;background:var(--green);border:.25rem solid #000}
+.craft{flex:1;display:flex;flex-direction:column;gap:.9rem;justify-content:center}
+.craft b{font-size:3.2rem;font-weight:600;line-height:1.1}
+.craft dl{display:grid;grid-template-columns:auto 1fr;gap:.7rem 1.5rem;font-size:1.3rem;margin-top:1rem}
+.craft dt{color:var(--mute)}
+#itOut{font-size:1.6rem}
+
+/* 3 pre-flight */
+.ask{flex:2;display:flex;flex-direction:column;gap:1.4rem}
+.ask h1{font-size:2.6rem;min-height:8.8rem}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.answers .card{min-height:9rem;font-size:1.45rem;line-height:1.3;display:flex;gap:1rem}
+.answers .card i{font-style:normal;color:var(--green);font-weight:700}
+.panel{flex:1;display:flex;flex-direction:column;gap:.4rem;justify-content:center}
+.inst{display:flex;align-items:center;gap:1.2rem;font-size:1.2rem;color:var(--mute)}
+.inst svg{width:9.5rem;flex:none}
+.inst text{fill:var(--text);font-size:17px;font-weight:600}
+.inst.cur{color:var(--text)}
+
+/* 4 altitude */
+.alt{flex:.9;display:flex;flex-direction:column;gap:.5rem;justify-content:center}
+.alt b{font-size:4.2rem;font-weight:600;line-height:1}
+.ladder{list-style:none;padding:0;margin:1.2rem 0;display:flex;flex-direction:column-reverse;gap:.4rem;font-size:1.25rem;color:var(--dim)}
+.ladder li{padding:.55rem 1rem;border-left:.3rem solid var(--line)}
+.ladder .here{color:var(--text);border-color:var(--green);background:var(--tint);font-weight:600}
+.bars{flex:2;display:flex;flex-direction:column;justify-content:space-between}
+.bar{display:grid;grid-template-columns:17rem 1fr 9rem;gap:.3rem 1.5rem;align-items:center;font-size:1.3rem}
+.bar p{grid-column:2/4;font-size:1.1rem;color:var(--mute)}
+.track{height:1.3rem;background:#1c1e1f;border-radius:1rem;position:relative}
+.track .peer{position:absolute;top:-.35rem;bottom:-.35rem;border:.1rem dashed var(--dim);border-radius:.4rem}
+.track .fill{position:absolute;left:0;top:0;bottom:0;background:var(--green);border-radius:1rem}
+.bar em{font-style:normal;color:var(--green);font-weight:600}
+
+/* 5 destination */
+.amb{width:24rem;flex:none;display:flex;flex-direction:column;gap:.6rem}
+.amb .chip{border-radius:.6rem;text-align:left;font-size:1.2rem}
+.amb .dial{min-height:5rem;line-height:1.25}
+.amb .dial span{display:block;font-size:.95rem;font-weight:400;opacity:.8}
+.route{flex:1;min-width:0;display:flex;flex-direction:column;gap:1rem}
+.goal h1{font-size:1.9rem;margin:.4rem 0}
+.goal p{font-size:1.1rem;color:var(--mute)}
+.wps{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:minmax(0,1fr);gap:1rem}
+.wp{display:flex;flex-direction:column;gap:.5rem;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--dim) transparent} /* scrolls only if one waypoint holds more plays than fit */
+.wp h2{color:var(--text);border-bottom:.13rem solid var(--line);padding-bottom:.4rem}
+.wp h2 span{color:var(--dim);font-weight:400;font-size:1rem}
+.play{position:relative;min-height:4rem;padding:.6rem 2.4rem .6rem .9rem;border:.13rem solid var(--line);border-left:.35rem solid var(--green);border-radius:.5rem;background:var(--panel);text-align:left;display:flex;flex-direction:column;gap:.15rem}
+.play{flex:none}
+.wp:has(.play:nth-child(6)) .play span{display:none} /* five or more plays on one waypoint: names only */
+.play b{font-size:1.1rem}
+.play span{font-size:.9rem;color:var(--mute);line-height:1.3}
+.play em{font-style:normal;font-size:.85rem;color:var(--dim)}
+.play u{position:absolute;right:.8rem;top:.5rem;text-decoration:none;color:var(--dim);font-size:1.3rem}
+.play.turb{border-left-color:var(--red)}
+.play.turb em b{color:#ff6b5f;font-size:.85rem;font-weight:600}
+.hangar{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;min-height:4rem}
+.hangar .chip{font-size:1rem;border-style:dashed;color:var(--mute)}
+.meter{width:27rem;flex:none;display:flex;flex-direction:column;gap:.7rem}
+.mline{display:grid;grid-template-columns:1fr auto;gap:.1rem 1rem;font-size:1.15rem}
+.mline small{color:var(--dim);font-size:.9rem}
+.mline .track{grid-column:1/3;height:.5rem;margin-top:.2rem}
+.total{border-top:.13rem solid var(--line);padding-top:.7rem}
+.total b{display:block;font-size:2.3rem;font-weight:600;color:var(--green)}
+.meter dl{display:grid;grid-template-columns:1fr auto;gap:.35rem 1rem;font-size:1.05rem}
+.meter dt{color:var(--mute)}
+.prof text{fill:var(--dim);font-size:11px}
+.prof .v{fill:var(--text);font-weight:600}
+
+/* 6 flight plan */
+.plan{flex-direction:column;gap:1rem;padding-top:1.2rem}
+.head{display:flex;gap:2rem;align-items:center}
+.head .goal{flex:1}
+.head .goal h1{font-size:2.2rem}
+.head .prof{width:20rem;flex:none}
+.fare{display:grid;grid-template-columns:1.7fr 1fr 1fr 1fr 1.15fr;border:.13rem solid var(--line);border-radius:.8rem;overflow:hidden}
+.fare>*{padding:.5rem 1.2rem;border:0;border-bottom:.07rem solid var(--line);background:none;font-size:1.25rem;text-align:right}
+.fare>.l{text-align:left}
+.fare>.l small{color:var(--dim);font-size:.95rem;margin-left:.6rem}
+.fare>.h{color:var(--dim);font-size:1rem;text-transform:uppercase;letter-spacing:.06em}
+.fare>.t{font-weight:700;border-bottom:0;font-size:1.4rem}
+.fare>.five{color:var(--green);font-weight:600}
+.fare>.hl{background:var(--tint)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+.stats .card{padding:.6rem 1.2rem}
+.stats b{display:block;font-size:1.7rem;font-weight:600}
+.stats span{color:var(--mute);font-size:1rem}
+.bill{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.bill .card{padding:.8rem 1.2rem;overflow:auto}
+.bill h2{color:var(--text);margin-bottom:.5rem}
+.bill h2 span{color:var(--dim);font-weight:400;font-size:1rem}
+.bill h2 em{float:right;font-style:normal;font-weight:400;font-size:1rem;color:var(--mute)}
+.bill .cols{display:grid;grid-template-columns:2fr 3fr;gap:1.2rem}
+.bill h3{font-size:.85rem;color:var(--green);letter-spacing:.08em;text-transform:uppercase;font-weight:600}
+.bill ul{padding-left:1.1rem;font-size:.95rem;line-height:1.35;color:var(--mute)}
+.actions{display:flex;gap:1rem;align-items:center}
+.actions .note{flex:1}
+
+/* working */
+.veil{position:absolute;inset:0;background:rgba(0,0,0,.8);display:grid;place-items:center;z-index:5}
+.modal{width:86rem;max-height:58rem;overflow:auto;display:flex;flex-direction:column;gap:1.2rem;padding:2rem}
+.modal h2{color:var(--text);font-size:1.8rem}
+.modal table{border-collapse:collapse;font-size:1.1rem;width:100%}
+.modal td{padding:.6rem .8rem;border-bottom:.07rem solid var(--line);vertical-align:top}
+.modal td:nth-child(2){color:var(--mute)}
+.modal td:last-child{text-align:right;white-space:nowrap;font-weight:600}
+.modal .btn{align-self:flex-end}
+
+@media print{
+  @page{size:A4 landscape;margin:8mm}
+  :root{--bg:#fff;--panel:#fff;--line:#999;--text:#000;--mute:#333;--dim:#555;--green:#046A38;--tint:#eef5e2}
+  html{font-size:2.3mm}
+  body{height:auto;display:block}
+  #stage{padding:0;height:66rem}
+  .tools,.steps,.actions .btn,.veil{display:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
